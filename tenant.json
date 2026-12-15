@@ -15,6 +15,7 @@
     "mutation": { "run": ["node_modules/.bin/stryker", "run"], "format": "stryker" }
   },
   "thresholds": { "mutation_break": 95 },
-  "iac": [],
-  "deploy": "none"
+  "iac": ["infra/sandbox"],
+  "build": { "artifact": "dist/function.zip" },
+  "deploy": { "terraform": "infra/sandbox", "paths": ["src", "infra/sandbox", "tsconfig.json", "package.json", "package-lock.json"] }
 }

@@ -11,3 +11,4 @@ allowed-deps.txt
 package.json
 package-lock.json
 .npmrc
+infra/
