@@ -1,0 +1,13 @@
+# Paths whose every change needs an approver-signed commit (SPEC-001-R12). A path ending in / covers everything under it.
+tenant.json
+.github/
+tasks/
+eslint.config.js
+vitest.config.ts
+vitest.stryker.config.ts
+stryker.config.json
+tsconfig.json
+allowed-deps.txt
+package.json
+package-lock.json
+.npmrc
