@@ -17,5 +17,5 @@
   "thresholds": { "mutation_break": 95 },
   "iac": ["infra/sandbox"],
   "build": { "artifact": "dist/function.zip" },
-  "deploy": { "terraform": "infra/sandbox", "paths": ["src", "infra/sandbox", "tsconfig.json", "package.json", "package-lock.json"] }
+  "deploy": "none"
 }
