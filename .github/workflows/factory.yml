@@ -11,7 +11,7 @@ jobs:
   checks:
     permissions:
       contents: read
-    uses: PaulDuvall/factory/.github/workflows/verify.yml@51ae9db44a03a8fde8e051293d5f21c7560857ca
+    uses: PaulDuvall/factory/.github/workflows/verify.yml@51ae9db44a03a8fde8e051293d5f21c7560857ca # v0.1.0
 
   build:
     needs: checks
