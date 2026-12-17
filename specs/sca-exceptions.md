@@ -15,17 +15,8 @@ Both files change together, in one approver-signed commit. A renewal re-runs eve
 
 | Advisory | Package, lockfile | CVSS | Fixed in | Blocked by | Reached by our use? | Expires |
 |---|---|---|---|---|---|---|
-| GHSA-mrhx-c7xc-m3w5 | zod 3.25.76, `package-lock.json` | 8.2 | 4.6.6 only | `@anthropic-ai/sandbox-runtime` requires zod 3 | No: one repo-built input, 0 validation issues | 2027-01-13 |
-| GHSA-84m7-p3x7-pcfv | mcp 1.29.0, `scripts/ci/requirements.txt` | 7.5 | 1.30.0 | semgrep requires `mcp==1.29.0` | No: no MCP server runs | 2027-01-13 |
 | GHSA-g3hv-75wg-m249 | minimatch 10.2.6, `package-lock.json` | 6.9 | 11.0.1 only | Stryker requires 10.x; typescript-eslint did until 8.73.0 (2026-11-16) | No: every matcher at level 1 | 2027-01-13 |
-| GHSA-w4fh-qvv9-3v23 | mcp 1.29.0, `scripts/ci/requirements.txt` | 6.8 | 1.30.0 | semgrep requires `mcp==1.29.0` | No: no MCP server runs | 2027-01-13 |
-| GHSA-rwrf-2pqf-9j8j | mcp 1.29.0, `scripts/ci/requirements.txt` | 6.5 | 1.30.0 | semgrep requires `mcp==1.29.0` | No: no MCP client runs | 2027-01-13 |
-| GHSA-5h93-6whr-6q8j | mcp 1.29.0, `scripts/ci/requirements.txt` | 5.9 | 1.30.0 | semgrep requires `mcp==1.29.0` | No: no MCP client runs | 2027-01-13 |
-| GHSA-qx49-fqc8-xw99 | mcp 1.29.0, `scripts/ci/requirements.txt`, checked 2026-11-20 | 7.5 | 1.30.0 | semgrep requires `mcp==1.29.0` | No: no MCP client runs | 2027-01-13 |
-| GHSA-xcq7-p3pf-p88h | opentelemetry-api 1.37.0, `scripts/ci/requirements.txt` | 5.3 | 1.45.1 | semgrep requires `~=1.37.0` | No: `from_header` never runs | 2027-01-13 |
-| GHSA-mf5v-w3w3-f6cg | opentelemetry-api 1.37.0, `scripts/ci/requirements.txt` | 5.3 | 1.45.2 | semgrep requires `~=1.37.0` | No: `extract` never runs | 2027-01-13 |
 | GHSA-c859-jr93-m5j4 | minimatch 10.2.6, `package-lock.json`, checked 2026-12-13 | 5.4 | 11.0.8 | Stryker requires `~10.2.4` | No: `escape()` never runs | 2027-01-13 |
-| GHSA-53pm-wgxf-c6qf | wcmatch 8.5.2, `scripts/ci/requirements.txt`, checked 2026-12-13 | 5.9 | 11.2 | semgrep requires `~=8.3` | No: at most two `*` in one segment; slowest match 1.8 ms | 2027-01-13 |
 
 CVSS is the highest base score OSV-Scanner 2.7.0 reported for the advisory. None of these packages is in the Lambda artifact: on 2026-11-14 and again on 2026-12-13, the build job's steps, run locally, made a `function.zip` of three files, `export.js`, `handler.js` and `package.json`. Inference, not measured: the worst case if a "No" above is wrong is a CI or developer tool that hangs, sends a request, or reads a file on a runner, never the export service's customers. Each section's "If this is wrong" row is inference in the same way.
 
@@ -109,29 +100,20 @@ Environment: `main` at `e0b5e6d`, OSV-Scanner 2.7.0, semgrep 1.181.0 with wcmatc
 | The build job's steps, run locally | `function.zip` holds 3 files: `export.js`, `handler.js` and `package.json` |
 | `node scripts/checks.ts sca` with this file's `specs/sca-exceptions.toml`, on the updated lockfile | Passes, with no unused ignore |
 
-## GHSA-mrhx-c7xc-m3w5: zod 3.25.76
+## Changes on 2026-12-17
 
-| | |
+Environment: the tenant's `main` at `ea5d5bc`, OSV-Scanner 2.7.0, npm 11.19.1 and Node.js 24.22.2, in a cloud session. Two dev dependencies that nothing in the tenant uses leave `package.json`, and nine exceptions leave this file.
+
+| Check | Result |
 |---|---|
-| What | zod 3.25.76 in `package-lock.json`. "Zod can exhaust memory while validating oversized constrained collections": validating an array keeps one issue object for every failing element, with no cap, so a large hostile input can run the process out of memory. OSV marks every release before 4.6.6 |
-| Needs | An attacker who can make the program validate a large array they choose |
-| Why not fixed | Only `@anthropic-ai/sandbox-runtime` requires zod 3, and every release through 0.0.83 requires `^3.25.0` and imports `zod/v3`. 4.6.6 fixed only zod 4's own API: the independent review of 2026-11-08 diffed both tarballs and found zod 4.6.7 still ships the flawed `zod/v3` `ZodArray`. So forcing zod 4 under sandbox-runtime would hide the advisory without removing the code |
-| Why not reached | sandbox-runtime runs only as `srt`, in the B9 replay job of `.github/workflows/scenarios.yml` (`npx --no-install srt --settings "$RUNNER_TEMP/srt.json"`), and no other file in the repository starts it. It validates one input: the settings that job builds with `jq` from `.github/egress/allowlist.json`, a protected path that changes only in an approver-signed commit. The zod settings probe found 3 array elements and 0 issues, so the issue collection the flaw needs never grows |
-| If this is wrong | An oversized allowlist could exhaust the B9 replay runner's memory. The replay fails closed |
-| Ends when | sandbox-runtime moves to zod 4's own API, or zod publishes a fixed 3.x |
-| Log | 2026-10-23: first listed, until 2026-11-22 (`8c31332`). 2026-11-08: re-checked and renewed to 2026-12-08 (`46e94ac`). 2026-11-14: re-checked as above; renewed to 2027-01-13 |
+| `git grep` of the tenant for `sandbox-runtime` and `yaml` | Only `allowed-deps.txt`, `package.json`, `package-lock.json` and this file's history. No code, test or configuration imports either package, and no workflow starts `srt`: only the factory's B9 replay did |
+| `npm uninstall @anthropic-ai/sandbox-runtime yaml --package-lock-only --ignore-scripts` | `package.json` loses the two dev dependencies. `package-lock.json` loses six packages: `@anthropic-ai/sandbox-runtime` 0.0.79, `@pondwader/socks5-server` 1.0.10, commander 12.1.0, node-forge 1.4.4, yaml 2.9.1 and zod 3.25.76. zod 4.6.7 stays, under mutation-server-protocol |
+| `osv-scanner scan source --format json` with an empty `--config`, over `package-lock.json`, the tenant's only lockfile | Two advisories: minimatch GHSA-g3hv-75wg-m249 and GHSA-c859-jr93-m5j4 |
+| The factory's sca check at factory `main` `337f477`, run in the tenant with this file's `specs/sca-exceptions.toml` | Passes, with no unused-exception warning |
 
-## GHSA-84m7-p3x7-pcfv: mcp 1.29.0
+Removed: zod GHSA-mrhx-c7xc-m3w5, whose only dependent was sandbox-runtime; and the five mcp, two opentelemetry-api and one wcmatch exceptions, whose lockfile, `scripts/ci/requirements.txt`, the tenant never held. They came with the factory's copy of this file on 2026-12-15. Their sections and summary rows are removed; their history stays in the factory's `specs/sca-exceptions.md`. `allowed-deps.txt` drops the two packages too, so either comes back only through a signed change to it.
 
-| | |
-|---|---|
-| What | mcp 1.29.0 in `scripts/ci/requirements.txt`, the hash-pinned Python tools of the checks. "Unbounded Session Accumulation in StreamableHTTP Transport": a Streamable HTTP MCP server in stateful mode never reclaims sessions, so a client can grow its memory without bound. Affects 1.8.0 through 1.29.1 |
-| Needs | A running MCP server, over Streamable HTTP, that untrusted clients can reach |
-| Why not fixed | semgrep, from 1.181.0 through 1.185.0, requires exactly `mcp==1.29.0`. semgrep's command line imports mcp at startup, to offer its `semgrep mcp` command, so mcp cannot be left out |
-| Why not reached | The sast check runs `semgrep scan`, which starts no MCP server. The Python probe found no mcp function run after import |
-| If this is wrong | A runner's memory could grow until the checks job fails, which fails closed |
-| Ends when | A semgrep release allows mcp 1.30.0 or later |
-| Log | 2026-10-23: first listed, until 2026-11-22 (`8c31332`). 2026-11-02: reason reworded, "gate" to "check" (`0cd57a7`). 2026-11-08: re-checked and renewed to 2026-12-08 (`46e94ac`). 2026-11-14: re-checked as above; renewed to 2027-01-13 |
+The two minimatch sections stand as checked in the factory, where the same ESLint, Stryker and typescript-eslint versions read the same `eslint.config.js` and `stryker.config.json`. Inference, not re-measured in the tenant: its smaller tree gives fewer matchers, still at level 1, and no call of `escape()`.
 
 ## GHSA-g3hv-75wg-m249: minimatch 10.2.6
 
@@ -145,78 +127,6 @@ Environment: `main` at `e0b5e6d`, OSV-Scanner 2.7.0, semgrep 1.181.0 with wcmatc
 | Ends when | Stryker accepts minimatch 11. Then update eslint, Stryker and typescript-eslint together |
 | Log | 2026-10-31: first listed, until 2026-11-30 (`d6f9b92`). 2026-11-08: re-checked and renewed to 2026-12-08 (`46e94ac`). 2026-11-14: re-checked as above, with the eslint 10.15.0 change noted; renewed to 2027-01-13 |
 
-## GHSA-w4fh-qvv9-3v23: mcp 1.29.0
-
-| | |
-|---|---|
-| What | mcp 1.29.0 in `scripts/ci/requirements.txt`. "Server bearer-token authentication accepts tokens issued for a different resource server". Affects 1.10.0 through 1.29.1; 1.30.0 adds a setting that turns the audience check on |
-| Needs | An HTTP MCP server using the SDK's bearer authentication |
-| Why not fixed | As GHSA-84m7-p3x7-pcfv: semgrep requires exactly `mcp==1.29.0` |
-| Why not reached | `semgrep scan` starts no MCP server. The Python probe found no mcp server or auth function run after import |
-| If this is wrong | An MCP server semgrep started could accept a token meant for another service. The sast check gives semgrep no authorization server or token |
-| Ends when | As GHSA-84m7-p3x7-pcfv |
-| Log | 2026-10-31: first listed, until 2026-11-30 (`d6f9b92`). 2026-11-02: reason reworded, "gate" to "check" (`0cd57a7`). 2026-11-08: re-checked and renewed to 2026-12-08 (`46e94ac`). 2026-11-14: re-checked as above; renewed to 2027-01-13 |
-
-## GHSA-rwrf-2pqf-9j8j: mcp 1.29.0
-
-| | |
-|---|---|
-| What | mcp 1.29.0 in `scripts/ci/requirements.txt`. "Client fetched server-chosen $ref URLs while validating tool results against output schemas": a server can make an MCP client request a URL or read a local file, and stall it. Affects 1.10.0 through 1.29.1 |
-| Needs | An MCP client (`ClientSession`, `ClientSessionGroup`) calling tools on a server it does not control |
-| Why not fixed | As GHSA-84m7-p3x7-pcfv |
-| Why not reached | `semgrep scan` opens no MCP session. The Python probe found no mcp client function run after import |
-| If this is wrong | A runner could fetch a URL, or read a file the checks job can already read. That job holds only `contents: read`, persists no Git credentials and references no secret (`.github/workflows/pipeline.yml`) |
-| Ends when | As GHSA-84m7-p3x7-pcfv |
-| Log | 2026-10-31: first listed, until 2026-11-30 (`d6f9b92`). 2026-11-08: re-checked and renewed to 2026-12-08 (`46e94ac`). 2026-11-14: re-checked as above; renewed to 2027-01-13 |
-
-## GHSA-5h93-6whr-6q8j: mcp 1.29.0
-
-| | |
-|---|---|
-| What | mcp 1.29.0 in `scripts/ci/requirements.txt`. "HTTP client transports followed cross-origin redirects carrying custom headers and bodies". Affects 1.8.0 through 1.29.1 |
-| Needs | An MCP client connecting over HTTP, to an endpoint that redirects elsewhere |
-| Why not fixed | As GHSA-84m7-p3x7-pcfv |
-| Why not reached | `semgrep scan` opens no MCP connection. The Python probe found no mcp client or transport function run after import |
-| If this is wrong | Headers of an MCP request could reach another host. The sast check configures no MCP endpoint, header or credential |
-| Ends when | As GHSA-84m7-p3x7-pcfv |
-| Log | 2026-10-31: first listed, until 2026-11-30 (`d6f9b92`). 2026-11-08: re-checked and renewed to 2026-12-08 (`46e94ac`). 2026-11-14: re-checked as above; renewed to 2027-01-13 |
-
-## GHSA-qx49-fqc8-xw99: mcp 1.29.0
-
-| | |
-|---|---|
-| What | mcp 1.29.0 in `scripts/ci/requirements.txt`. "OAuth client could send credentials to an authorization server chosen by the MCP server" (OSV's summary). Affects 1.9.1 up to 1.30.0, and 2.0.0a1 up to 2.2.0. CVSS 7.5, confidentiality only |
-| Needs | An MCP client that uses the SDK's OAuth support, `mcp/client/auth`, to connect to a server it does not control |
-| Why not fixed | As GHSA-84m7-p3x7-pcfv. On 2026-11-20, semgrep 1.186.0, uploaded 2026-11-18 and the latest on PyPI, still requires exactly `mcp==1.29.0`, as 1.184.0 and 1.185.0 do |
-| Why not reached | `semgrep scan` opens no MCP session and runs no OAuth flow. The Python probe, re-run on 2026-11-20, found no mcp client function run, during import or after it |
-| If this is wrong | An OAuth credential could reach another authorization server. The checks job holds none to send: it has only `contents: read`, persists no Git credentials and references no secret (`.github/workflows/pipeline.yml`) |
-| Ends when | As GHSA-84m7-p3x7-pcfv |
-| Log | 2026-11-19: OSV published it at 22:45 UTC (https://api.osv.dev/v1/vulns/GHSA-qx49-fqc8-xw99). 2026-11-20: the candidate run 44804762012 of `b0fab2e`, a docs change, failed sca at 19:44 UTC. First listed, until 2027-01-13, with the others |
-
-## GHSA-xcq7-p3pf-p88h: opentelemetry-api 1.37.0
-
-| | |
-|---|---|
-| What | opentelemetry-api 1.37.0 in `scripts/ci/requirements.txt`. "Unbounded tracestate parsing": `TraceState.from_header` parses an inbound `tracestate` header in quadratic time, so one long header can hold a CPU for seconds. Fixed in 1.45.1 |
-| Needs | An attacker's `tracestate` header passed to `propagate.extract` |
-| Why not fixed | semgrep, from 1.181.0 through 1.185.0, requires opentelemetry-api, -sdk and -exporter-otlp-proto-http `~=1.37.0`, below 1.38 |
-| Why not reached | semgrep uses opentelemetry only to trace itself. `semgrep scan` serves no HTTP. semgrep 1.181.0 calls `propagate.extract` only in `Telemetry.extract()` (`semgrep/telemetry.py`), which runs only when `--trace` is on, and the sast check never passes it. The Python probe found that `from_header` never ran |
-| If this is wrong | A sast run could slow down until its job times out. That fails closed |
-| Ends when | A semgrep release allows opentelemetry 1.45.1 or later |
-| Log | 2026-10-23: first listed, until 2026-11-22 (`8c31332`). 2026-11-08: re-checked and renewed to 2026-12-08 (`46e94ac`). 2026-11-14: re-checked as above; renewed to 2027-01-13 |
-
-## GHSA-mf5v-w3w3-f6cg: opentelemetry-api 1.37.0
-
-| | |
-|---|---|
-| What | opentelemetry-api 1.37.0 in `scripts/ci/requirements.txt`. "Denial of service through quadratic-time traceparent parsing": `TraceContextTextMapPropagator.extract()` backtracks in quadratic time on a crafted `traceparent`. Fixed in 1.45.2 |
-| Needs | An attacker's `traceparent`, with an embedded newline, reaching that propagator |
-| Why not fixed | As GHSA-xcq7-p3pf-p88h |
-| Why not reached | semgrep's only call is in `Telemetry.extract()`, which runs only with `--trace`, and then builds the `traceparent` from two of its own environment variables, `SEMGREP_TRACE_PARENT_TRACE_ID` and `SEMGREP_TRACE_PARENT_SPAN_ID`, never from a scanned file. The Python probe found that `TraceContextTextMapPropagator.extract` never ran |
-| If this is wrong | As GHSA-xcq7-p3pf-p88h |
-| Ends when | A semgrep release allows opentelemetry 1.45.2 or later |
-| Log | 2026-11-13: GitHub published it at 16:43 UTC and OSV had it by 17:00, after the candidate run of `79f0f06` passed sca at about 16:53. It failed `main`'s sca at 19:10. Listed by the owner's hand-signed `a6de08a` until 2026-12-08 (`docs/notes/sca-mf5v.md`). 2026-11-14: re-checked as above; renewed to 2027-01-13 |
-
 ## GHSA-c859-jr93-m5j4: minimatch 10.2.6
 
 | | |
@@ -228,18 +138,6 @@ Environment: `main` at `e0b5e6d`, OSV-Scanner 2.7.0, semgrep 1.181.0 with wcmatc
 | If this is wrong | A lint or mutation run could include or skip a file it should not. The patterns are fixed text in ESLint's and Stryker's defaults and in `eslint.config.js` and `stryker.config.json`, which are protected paths |
 | Ends when | Stryker accepts minimatch 11.0.8 or later. Then update eslint, Stryker and typescript-eslint together, which also retires GHSA-g3hv-75wg-m249 |
 | Log | 2026-12-01: OSV published it at 18:06 UTC (https://api.osv.dev/v1/vulns/GHSA-c859-jr93-m5j4). 2026-12-13: the sca check found it on `main` at `e0b5e6d`. First listed, until 2027-01-13, with the others |
-
-## GHSA-53pm-wgxf-c6qf: wcmatch 8.5.2
-
-| | |
-|---|---|
-| What | wcmatch 8.5.2 in `scripts/ci/requirements.txt`. "Polynomial-time ReDoS when matching untrusted names against multi-star patterns (default flags)" (OSV's summary): each `*` becomes a lazy `.*?`, so a pattern with k stars in one path segment takes O(n^k) time to reject a crafted name of length n. Affects every release before 11.2. CVSS 5.9 |
-| Needs | A pattern with several `*` in one path segment, and a long name an attacker chooses |
-| Why not fixed | semgrep, from 1.181.0, our pin, through 1.189.0, the latest on PyPI (2026-12-09), requires `wcmatch~=8.3`, below 9. wcmatch's latest is 13.0. Read from https://pypi.org/pypi/semgrep/json and `.../semgrep/<version>/json` on 2026-12-13 |
-| Why not reached | semgrep 1.181.0 imports wcmatch only in `semgrep/target_manager.py`, and calls only `glob.globmatch`, with `GLOBSTAR` and `DOTGLOB`, from `TargetManager._globmatch`. It matches the `paths` include and exclude patterns of p/default rules against the checkout's file paths. In a full sast run, the extended Python probe logged 108 distinct patterns and 18,028 calls, 0.19 s in all; the slowest call took 1.8 ms. No pattern held more than two `*` in one segment; 8 held two, such as `**/*npmrc*`. No pattern held a `**` between two other segments either, a case the probe's star count leaves out. Against those 8, crafted 255-byte names and one 4,095-byte path of 16 such segments each took at most 0.6 ms. For scale, on the same machine, a 255-byte name took 55 ms against a three-star segment and 3.0 s against the advisory's four-star one |
-| If this is wrong | semgrep fetches p/default at each run, so a rule could add a pattern with more stars. A commit could then add a crafted file name and slow the sast check until its job times out. That fails closed |
-| Ends when | A semgrep release allows wcmatch 11.2 or later |
-| Log | 2026-11-20: OSV published it at 23:49 UTC (https://api.osv.dev/v1/vulns/GHSA-53pm-wgxf-c6qf). 2026-12-13: the sca check found it on `main` at `e0b5e6d`. First listed, until 2027-01-13, with the others |
 
 ## Probe code
 

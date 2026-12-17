@@ -1,4 +1,3 @@
-@anthropic-ai/sandbox-runtime
 @stryker-mutator/core
 @stryker-mutator/vitest-runner
 @types/node
@@ -8,4 +7,3 @@ fast-check
 typescript
 typescript-eslint
 vitest
-yaml
