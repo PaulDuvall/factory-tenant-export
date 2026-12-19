@@ -36,3 +36,7 @@ Nothing deploys yet. `tenant.json` sets `deploy` to `none`. The tenant deploy ha
 ## How it maps to the reference architecture
 
 The factory is the reference implementation of the [Agentic Factory Reference Architecture](https://github.com/PaulDuvall/agentic-factory-reference-architecture) 0.1.0. [This repository's conformance file](https://github.com/PaulDuvall/agentic-factory-reference-architecture/blob/v0.1.0/conformance/factory-tenant-export.yaml) records how it fills each slot at commit `40fbd97`. It fills 21 of the 49 MUST slots. 22 slots take the factory's status, because the factory's workflows fill them for this repository.
+
+## License
+
+MIT. See `LICENSE`.
